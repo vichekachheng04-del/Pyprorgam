@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Basics - Functions</title>
+    <style>
+        :root {
+            --bg-color: #ffffff; /* Main page background flipped to white */
+            --card-bg: #f8fafc;  /* Clean soft off-white for the module cards */
+            --text-color: #0f172a; /* Dark charcoal text for comfortable reading */
+            --accent-color: #0284c7; /* Sharp blue for structural link actions */
+            --secondary-accent: #b45309; /* Deep amber syntax labels */
+            --code-bg: #1e293b; /* Retaining sleek dark codeblocks for syntax rendering contrast */
+            --sidebar-width: 280px;
+        }
+
+        body {
+            font-family:'Courier New', Courier, monospace;
+
+            background:url(" https://i.pinimg.com/originals/3a/a4/6f/3aa46f5701fc6ed92234ea0a9f86e2cd.gif");
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Dashboard Master Layout Grid */
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: var(--sidebar-width) 1fr;
+            min-height: calc(100vh - 60px);
+            width: 100%;
+        }
+
+        /* Left Sidebar Styling */
+        .menu-sidebar {
+            background-color: #f1f5f9; /* Soft gray background structure for clear separation */
+            border-right: 1px solid #cbd5e1;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+            box-sizing: border-box;
+        }
+
+        .lesson h3 {
+            color: var(--accent-color);
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 0;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #cbd5e1;
+            padding-bottom: 0.5rem;
+        }
+
+        .lesson ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .lesson li {
+            margin-bottom: 0.4rem;
+        }
+
+        .lesson a {
+            display: block;
+            color: #475569; /* Dark links for visibility */
+            text-decoration: none;
+            padding: 0.6rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+
+        .lesson a:hover {
+            background-color: #e2e8f0;
+            color: #0f172a;
+            padding-left: 1.2rem;
+        }
+
+        /* Highlights the active functions.html page inside your white layout links */
+        .lesson li.active a,
+        .lesson a[href="functions.html"] {
+            background-color: rgba(2, 132, 199, 0.1);
+            color: var(--accent-color);
+            font-weight: 600;
+            border-left: 3px solid var(--accent-color);
+            border-radius: 0 6px 6px 0;
+            padding-left: 1.2rem;
+        }
+
+        /* Right Content Container Area */
+        .main-content {
+            padding: 2.5rem;
+            max-width: 1200px;
+            width: 100%;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Hero Section */
+        .intro-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 1.5rem;
+        }
+
+        .intro-header h1 {
+            font-size: 2.3rem;
+            margin: 0 0 0.5rem 0;
+            color: var(--text-color);
+        }
+
+        .intro-header p {
+            color: #475569;
+            font-size: 1.1rem;
+            margin: 0;
+        }
+
+        /* Cards Layout Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid var(--accent-color);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: var(--secondary-accent);
+            font-size: 1.4rem;
+        }
+
+        pre {
+            background-color: var(--code-bg);
+            padding: 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            border: 1px solid #1e293b;
+            margin-bottom: 0;
+        }
+
+        code {
+            font-family: 'Courier New', Courier, monospace;
+            color: #f8fafc;
+        }
+
+        .comment { color: #94a3b8; }
+        .keyword { color: #f43f5e; }
+        .string { color: #34d399; }
+        .number { color: #38bdf8; }
+
+        .knowledgetesting button:hover {
+            opacity: 0.9;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Global Sticky Footer Layout adjustments */
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            background-color: #f1f5f9;
+            color: #475569;
+            font-size: 0.9rem;
+            border-top: 1px solid #e2e8f0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .intro-header h1 {
+            font-size: 2.3rem;
+            margin: 0 0 0.5rem 0;
+            color: rgb(255, 255, 255);
+            background: rgb(18, 17, 17,0.5);
+        }
+        .menu-sidebar {
+            background-color: rgb(244, 240, 240,0.5);
+            border-right: 1px solid #cbd5e1;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+            box-sizing: border-box;
+        }
+
+        .intro-header p {
+            color: #f0f2f4;
+            font-size: 1.1rem;
+            margin: 0;
+        }
+         .menu-sidebar {
+            background-color: rgba(248, 247, 247, 0.75  );
+            border-right: 1px solid #cbd5e1;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+            box-sizing: border-box;
+        }
+
+        /* Responsive Breakpoints for Tablet & Mobile screens */
+        @media (max-width: 900px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+            }
+            .menu-sidebar {
+                height: 300px;
+                position: relative;
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .main-content {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-layout">
+        
+        <aside class="menu-sidebar">
+            <div class="lesson">
+                <h3>Select a lesson:</h3>
+                <ul>
+                    <li><a href="python-basics.html">Python Basics</a></li>
+                    <li><a href="strings.html">Strings, Numbers & Booleans</a></li>
+                    <li><a href="collections.html">Lists, Tuples, Sets & Dicts</a></li>
+                    <li><a href="conditions-loops.html">Conditions & Loops</a></li>
+                    <li><a href="functions.html">Functions</a></li>
+                    <li><a href="modules.html">Modules</a></li>
+                    <li><a href="file-handling.html">File Handling</a></li>
+                    <li><a href="exception-handling.html">Exception Handling</a></li>
+                    <li><a href="oop.html">Object-Oriented Programming</a></li>
+                    <li><a href="iterators-generators.html">Iterators & Generators</a></li>
+                    <li><a href="decorators.html">Decorators</a></li>
+                    <li><a href="regex.html">Regular Expressions</a></li>
+                    <li><a href="datetime-json.html">Date, Time & JSON</a></li>
+                    <li><a href="collections-module.html">Collections Module</a></li>
+                    <li><a href="virtual-environment.html">Virtual Environments</a></li>
+                    <li><a href="libraries.html">Popular Libraries</a></li>
+                    <li><a href="database.html">Databases</a></li>
+                    <li><a href="apis.html">APIs</a></li>
+                    <li><a href="web-scraping.html">Web Scraping</a></li>
+                    <li><a href="multithreading.html">Async Programming</a></li>
+                    <li><a href="testing.html">Testing</a></li>
+                    <li><a href="data-structures.html">Data Structures & Algos</a></li>
+                    <li><a href="advanced-python.html">Advanced Python</a></li>
+                    <li><a href="projects.html">Python Projects</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <main class="main-content">
+             <div class="goback" style="text-align: right; padding-bottom: 10px;">
+                <button style="padding:10px; "><a href="user.html" style="text-decoration: none;">Go Back</a></button>
+            </div>
+            <header class="intro-header">
+                <h1>Learn Python from Scratch</h1>
+                <p>A clean, professional guide to understanding the foundational principles of Python programming.</p>
+            </header>
+
+            <div class="content-grid">
+                
+                <article class="card">
+                    <h2>Defining Functions</h2>
+                    <p>Functions are reusable blocks of structured statement logic. They are initialized using the <code>def</code> keyword followed by the function name.</p>
+                    <pre><code><span class="keyword">def</span> greet_user():
+    print(<span class="string">"Welcome back!"</span>)
+
+<span class="comment"># Calling the function</span>
+greet_user()</code></pre>
+                </article>
+
+                <article class="card">
+                    <h2>Function Parameters</h2>
+                    <p>Information can be passed directly into functions as arguments. Parameters are specified inside the parentheses during function definition.</p>
+                    <pre><code><span class="keyword">def</span> custom_greet(username):
+    print(<span class="string">"Hello, "</span> + username)
+
+<span class="comment"># Passing string argument</span>
+custom_greet(<span class="string">"Dev_101"</span>)</code></pre>
+                </article>
+
+                <article class="card">
+                    <h2>Return Statements</h2>
+                    <p>To let a function process data and send a calculated output back to the execution line, use a explicit <code>return</code> keyword statement.</p>
+                    <pre><code><span class="keyword">def</span> square_num(x):
+    <span class="keyword">return</span> x * x
+
+result = square_num(<span class="number">4</span>)
+print(result) <span class="comment"># Output: 16</span></code></pre>
+                </article>
+
+            </div>
+
+            <div class="knowledgetesting">
+                <button style="padding: 10px 22px; background: #0f172a; color: #f8fafc; border: 1px solid #0f172a; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.3s ease; margin-top: 30px;">
+                    <i class="fa-solid fa-lightbulb" style="color: #eab308;"></i> Test Knowledge
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Python Basics Reference Portal. Built with professional HTML & CSS.</p>
+    </footer>
+
+</body>
+</html>

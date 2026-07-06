@@ -1,0 +1,447 @@
+import tkinter as tk
+from tkinter import ttk
+import json
+import os
+
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+data_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "game_data.json")
+with open(data_file, "r", encoding="utf-8") as f:
+    game_data = json.load(f)
+
+colors = game_data["colors"]
+topics = game_data["topics"]
+icons = game_data["topic_icons"]
+game_levels = game_data["game_levels"]
+levels_bg = {
+    topic: {int(lvl): path for lvl, path in lvls.items()}
+    for topic, lvls in game_data["levels_bg"].items()}
+
+scenarios = {
+    topic: {int(lvl): stages for lvl, stages in levels.items()}
+    for topic, levels in game_data["scenarios"].items()}
+
+save_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "save_data.json")
+
+def load_save_data():
+    if not os.path.exists(save_file):
+        return {}
+    try:
+        with open(save_file, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+def save_progress():
+    save_data = load_save_data()
+    save_data[player_name] = {"progress": progress}
+    with open(save_file, "w", encoding="utf-8") as f:
+        json.dump(save_data, f, indent=2)
+
+player_name = "" # the stuff
+current_topic = ""
+current_level = 1
+current_stage = 0
+progress = {topic: 1 for topic in topics}  
+intro_done = False
+
+width = 1440
+height = 800
+
+root = tk.Tk()
+root.title("PyProgram Quest")
+root.geometry(f"{width}x{height}")
+
+canvas = tk.Canvas(root, width=width, height=height, highlightthickness=0)
+canvas.pack(fill="both", expand=True)
+
+bg_images = {}
+level_icons = []  
+
+#themed scrollbar 
+scrollbar_style = ttk.Style()
+scrollbar_style.theme_use("clam") 
+scrollbar_style.configure(
+    "Themed.Vertical.TScrollbar",
+    background=colors["border_accent"],     
+    troughcolor=colors["panel_bg"],    
+    bordercolor=colors["panel_bg"],
+    arrowcolor=colors["white_purple"],
+    relief="flat",
+    gripcount=0,
+    width=10
+)
+scrollbar_style.map("Themed.Vertical.TScrollbar", background=[("active", colors["white_purple"]), ("!active", colors["border_accent"])])
+
+def set_background(path, tag="bg"):
+    canvas.delete(tag)  # remove old bg
+    full_path = os.path.join(PROJECT_DIR, path)
+    try:
+        img = tk.PhotoImage(file=full_path)
+        bg_images[tag] = img 
+        canvas.create_image(0, 0, image=img, anchor="nw", tags=tag)
+        canvas.tag_lower(tag)  # put the bg behind texts
+    except tk.TclError:
+        print(f"Image not found: {full_path}")
+
+#home screen
+def homescreen():
+    canvas.delete("main_ui")
+    canvas.delete("nickname_ui")
+    canvas.delete("topics_ui")
+    canvas.delete("levels_ui")
+    canvas.create_text(
+        width // 2, 200,
+        text="Welcome to  PyProgram Quest!", 
+        font=("Courier New", 40, "bold"), 
+        fill=colors["white_purple"],
+        tags="homescreen_ui")
+
+def exit_game():
+    root.destroy()
+
+def main_menu():
+    canvas.delete("nickname_ui")
+    canvas.delete("topics_ui")
+    canvas.delete("levels_ui")
+    set_background("assets/interface4.png") 
+
+    start_btn = tk.Button(root, text="Begin Journey", font=("Courier New", 15), bg=colors["dark_surface"], fg=colors["white_purple"], command=nickname_menu)
+    canvas.create_window(width // 2, 300, window=start_btn, width=200, height=50, tags="main_ui")
+
+    exit_btn = tk.Button(root, text="Exit", font=("Courier New", 15), bg=colors["dark_surface"], fg=colors["white_purple"], command= exit_game)
+    canvas.create_window(width // 2, 370, window=exit_btn, width=200, height=50, tags="main_ui")
+
+def nickname_menu(): #nickname interface
+    canvas.delete("main_ui")
+    canvas.delete("topics_ui")
+    canvas.delete("levels_ui")
+    set_background("assets/interface4.png") 
+    canvas.create_text(width // 2, 240, text="Enter your nickname:", font=("Courier New", 13, "bold"), fill=colors["nickname_prompt"], tags="nickname_ui")
+    #input name
+    name_entry = tk.Entry(root, font=("Courier New", 14), width=26, justify="center", bg=colors["dark_surface"], fg=colors["white_purple"], insertbackground=colors["white_purple"])
+
+    if player_name: 
+        name_entry.insert(0, player_name)
+    name_entry.focus()
+    canvas.create_window(width // 2, 280, window=name_entry, height=35, tags="nickname_ui")
+
+    def continue_menu():    #continue button
+        global player_name
+        enter_name= name_entry.get().strip()
+        player_name = enter_name if enter_name else "no name"
+
+        saved = load_save_data().get(player_name)
+        if saved:
+            progress.update(saved.get("progress", {}))  #restore progress
+
+        topics_menu()
+
+    name_entry.bind("<Return>", lambda event: continue_menu())
+
+    back_btn = tk.Button(root, text="< Back", font=("Courier New", 13, "bold"), bg=colors["danger_bg"], fg=colors["white_purple"], command=main_menu)
+    canvas.create_window((width // 2) - 120, 360, window=back_btn, width=140, height=45, tags="nickname_ui")
+    
+    continue_btn = tk.Button(root, text="Continue >", font=("Courier New", 13, "bold"), bg=colors["continue_button_bg"], fg=colors["white_purple"], command=continue_menu)
+    canvas.create_window((width // 2) + 120, 360, window=continue_btn, width=140, height=45, tags="nickname_ui")
+
+def topics_menu(): #choose da topic
+    canvas.delete("main_ui")
+    canvas.delete("nickname_ui")
+    canvas.delete("levels_ui")
+    canvas.delete("homescreen_ui")
+
+    set_background("assets/cat.png")
+
+    canvas.create_text(width // 2, 150, text=f"Welcome, {player_name}!", font=("Courier New", 40, "bold"), fill=colors["white_purple"], tags="topics_ui")
+    canvas.create_text(width // 2, 200, text=f"Please choose your topic!.", font=("Courier New", 35, "bold"), fill=colors["white_purple"], tags="topics_ui")
+
+    back2_btn = tk.Button(root, text="< Back", font=("Courier New", 13, "bold"), bg=colors["danger_bg"], fg=colors["white_purple"], command=nickname_menu)
+    canvas.create_window(150, 750, window=back2_btn, width=140, height=45, tags="topics_ui")
+
+    #scrolling interface
+    topics_list = tk.Frame(root, bg=colors["scroll_track_bg"])
+    canvas.create_window(width // 2, 500, window=topics_list, width=800, height=400, tags="topics_ui")
+
+    #window
+    topics_canvas = tk.Canvas(topics_list, bg=colors["panel_bg"], highlightthickness=0)
+    scrollbar = ttk.Scrollbar(topics_list, orient="vertical", command=topics_canvas.yview, style="Themed.Vertical.TScrollbar")
+    topics_canvas.configure(yscrollcommand=scrollbar.set)
+
+    scrollbar.pack(side="right", fill="y")
+    topics_canvas.pack(side="left", fill="both", expand=True)
+ 
+    topics_frame = tk.Frame(topics_canvas, bg=colors["panel_bg"])
+    topics_canvas.create_window((0, 0), window=topics_frame, anchor="nw", width=780)
+
+    for topic in topics:
+        btn = tk.Button(
+            topics_frame,
+            text=f"  {icons.get(topic, '▸')}   {topic}",
+            font=("Courier New", 18, "bold"),
+            bg=colors["topic_button_bg"],
+            fg=colors["white_purple"],
+            activebackground=colors["hover_bg"],
+            activeforeground=colors["white"],
+            relief="flat",
+            bd=0,
+            anchor="w",
+            padx=20,
+            pady=14,
+            cursor="hand2",
+            command=lambda t=topic: levels_menu(t)
+        )
+        btn.pack(pady=6, padx=15, fill="x")
+
+        #hovering
+        def on_enter(event, b=btn):
+            b.config(bg=colors["hover_bg"])
+        def on_leave(event, b=btn):
+            b.config(bg=colors["topic_button_bg"])
+        btn.bind("<Enter>", on_enter)
+        btn.bind("<Leave>", on_leave)
+
+    def update_scroll_area(event):
+        topics_canvas.configure(scrollregion=topics_canvas.bbox("all"))
+    topics_frame.bind("<Configure>", update_scroll_area)
+
+def levels_menu(topic_name): #choose da level
+    global current_topic
+    current_topic = topic_name
+
+    canvas.delete("nickname_ui")
+    canvas.delete("homescreen_ui")
+    canvas.delete("topics_ui")
+    canvas.delete("gameplay_ui")
+
+    set_background("assets/levels1.png") 
+    canvas.create_text(width // 2, 100, text=f" TOPIC : {current_topic.upper()} ", font=("Courier New", 40, "bold"), fill=colors["white_purple"], tags="levels_ui")
+    canvas.create_text(width // 2, 160, text="Choose your level.", font=("Courier New", 20, "bold"), fill=colors["white_purple"], tags="levels_ui")
+
+
+    level_icons.clear()  
+
+    icon_width = 200       
+    icon_height = 320      
+    card_pad = 15           
+    start_x = 240           
+    step_x = 320            
+    icon_y = 380            
+    label_y = icon_y + (icon_height // 2) + 40  
+
+    card_half_w = (icon_width // 2) + card_pad
+    card_half_h = (icon_height // 2) + card_pad
+
+    highest_lvl = progress.get(current_topic, 1)
+    current_levels = game_levels.get(current_topic, [])
+
+
+    for index, lvl in enumerate(current_levels):
+        pos_x = start_x + (index * step_x)
+        locked = lvl["lvl"] > highest_lvl
+        canvas.create_rectangle(
+            pos_x - card_half_w, icon_y - card_half_h, pos_x + card_half_w, icon_y + card_half_h,
+            fill=colors["panel_bg"], outline=colors["border_accent"], width=3, tags="levels_ui")
+
+        each_lvl_icons = lvl.get("icon", "idkidk.png") 
+        icon_path = os.path.join(PROJECT_DIR, "assets", each_lvl_icons)
+
+        try:
+            icon_img = tk.PhotoImage(file=icon_path)
+            level_icons.append(icon_img) 
+            icon_id = canvas.create_image(pos_x, icon_y, image=icon_img, tags="levels_ui")
+        except tk.TclError:
+            icon_id = canvas.create_text(pos_x, icon_y, text="Image\nMissing", fill="red", tags="levels_ui")
+
+        if locked:
+            half_w, half_h = icon_width // 2, icon_height // 2
+            canvas.create_rectangle(pos_x - half_w, icon_y - half_h, pos_x + half_w, icon_y + half_h,
+                fill="black", stipple="gray50", tags="levels_ui")
+            canvas.create_text(pos_x, icon_y, text="🔒", font=("Courier New", 40), fill=colors["white_purple"], tags="levels_ui")
+            label_text = f"Level {lvl['lvl']}"
+            label_color = colors["white_purple"]
+        else:
+            label_text = f"Level {lvl['lvl']}"
+            label_color = colors["white_purple"]
+
+        canvas.create_text(pos_x, label_y, text=label_text, font=("Courier New", 17, "bold"), fill=label_color, justify="center", tags="levels_ui")
+
+        if not locked:
+            canvas.tag_bind(icon_id, "<Button-1>", lambda e, lid=lvl['lvl']: start_level(lid))
+            canvas.tag_bind(icon_id, "<Enter>", lambda e: canvas.config(cursor="hand2"))
+            canvas.tag_bind(icon_id, "<Leave>", lambda e: canvas.config(cursor=""))
+
+    soon_x = start_x + (len(current_levels) * step_x)
+    canvas.create_rectangle(
+        soon_x - card_half_w, icon_y - card_half_h, soon_x + card_half_w, icon_y + card_half_h,
+        fill=colors["panel_bg"], outline=colors["border_accent"], width=3, tags="levels_ui"
+    )
+    canvas.create_text(
+        soon_x, icon_y, text="Coming\nSoon...", font=("Courier New", 20, "bold"),
+        fill=colors["coming_soon_text"], justify="center", tags="levels_ui"
+    )
+
+    back3_btn = tk.Button(root, text="< Back", font=("Courier New", 13, "bold"), bg=colors["danger_bg"], fg=colors["white_purple"], command=topics_menu)
+    canvas.create_window(210, 740, window=back3_btn, width=140, height=45, tags="levels_ui")
+
+def start_level(level):
+    global current_level, current_stage
+    current_level = level
+    current_stage = 0
+    gameplay_stage()
+
+def gameplay_stage():
+    canvas.delete("levels_ui")
+    canvas.delete("gameplay_ui")
+
+    global show_intro
+
+    da_bg = levels_bg.get(current_topic, {}).get(current_level, "assets/levels1.png") 
+    set_background(da_bg)
+
+    topic_data = scenarios.get(current_topic, {})
+    level_stages = topic_data.get(current_level, [])
+
+    if not level_stages or current_stage >= len(level_stages):
+        level_completed()
+        return
+    current_prompt = level_stages[current_stage]
+    story_parts = current_prompt["story"].split("\n")
+    title_part = story_parts[0]
+    body_parts = story_parts[1:]
+
+    if current_stage == 0 and not intro_done:
+        intro_text = canvas.create_text(width // 2, 320, text="", font=("Courier New", 50, "bold"), fill=colors["bright_green"], tags="gameplay_ui")
+        
+        lvl_title = next((l["title"] for l in game_levels.get(current_topic, []) if str(l["lvl"]) == str(current_level)), f"Level {current_level}")
+        full_text = f" {lvl_title.upper()} "
+        
+        def type_intro(idx=0):
+            canvas.itemconfig(intro_text, text=full_text[:idx])
+            if idx < len(full_text):
+                root.after(50, lambda: type_intro(idx + 1))
+            else:
+                def proceed():
+                    global intro_done
+                    intro_done = True
+                    gameplay_stage()
+                root.after(1500, proceed)
+        
+        type_intro()
+        return
+
+    game_title = canvas.create_text(width // 2, 80, text="", font=("Courier New", 26, "bold"), fill=colors["white_purple"], width=1000, justify="center", tags="gameplay_ui")
+
+    canvas.create_rectangle(width // 2 - 500, 160, width // 2 + 500, 380, fill=colors["panel_bg"], outline=colors["border_accent"], width=2, tags="gameplay_ui") 
+    story_id = canvas.create_text(width // 2, 270, text="", font=("Courier New", 16), fill=colors["story_text"], width=900, justify="center", anchor="n", tags="gameplay_ui")
+    
+    def type_text(item_id, full_text, index=0, speed=30, on_complete=None):
+        canvas.itemconfig(item_id, text=full_text[:index])
+        if index < len(full_text):
+            root.after(speed, lambda: type_text(item_id, full_text, index + 1, speed, on_complete))
+        elif on_complete:
+            on_complete()
+
+    def show_next_bubble(index=0):
+        if index < len(body_parts):
+            current_text = body_parts[index]
+
+            canvas.itemconfig(story_id, text=current_text)
+            canvas.update_idletasks()
+            bbox = canvas.bbox(story_id)
+            text_height = bbox[3] - bbox[1]
+            start_y = 270 - text_height // 2
+            canvas.coords(story_id, width // 2, start_y)
+
+            canvas.itemconfig(story_id, text="")
+            type_text(story_id, body_parts[index], on_complete=lambda: root.after(1200, lambda: show_next_bubble(index + 1)))
+        else:
+            full_text = "\n\n".join(body_parts)
+            canvas.itemconfig(story_id, text=full_text)
+            canvas.update_idletasks()
+            bbox = canvas.bbox(story_id)
+            text_height = bbox[3] - bbox[1]
+            start_y = 270 - text_height // 2
+            canvas.coords(story_id, width // 2, start_y)
+            show_interactive_ui()
+
+    def show_interactive_ui(): 
+        canvas.create_text(width // 2, 410, text=">>> Enter your command:", font=("Courier New", 12, "bold"), fill=colors["white_purple"], tags="gameplay_ui")
+
+        code_entry = tk.Entry(root, font=("Courier New", 16), width=60, justify="center", bg=colors["dark_surface"], fg=colors["bright_green"], insertbackground=colors["bright_green"])
+        code_entry.focus()
+        canvas.create_window(width // 2, 455, window=code_entry, height=45, tags="gameplay_ui")    
+
+        hint = canvas.create_text(width // 2, 545, text="", font=("Courier New", 13, "italic"), fill=colors["hint_color"], width=900, tags="gameplay_ui")
+        feedback = canvas.create_text(width // 2, 510, text="", font=("Courier New", 13, "bold"), fill=colors["error"], tags="gameplay_ui")
+    
+        def reveal_hint():
+            hint_msg = current_prompt.get("hint", "No hint available!")
+            canvas.itemconfig(hint, text=f"💡 HINT: {hint_msg}")
+            canvas.itemconfig(story_id, text="\n\n".join(body_parts))
+ 
+        
+        def verify_ans(): #verifying the user's input
+            global current_stage
+            user_input = code_entry.get().strip()
+            correct_ans = current_prompt["correct_answer"].strip()
+
+            if user_input == correct_ans:
+                canvas.itemconfig(feedback, text="✅ SUCCESS! Proceeding...", fill=colors["success"])
+                current_stage += 1
+                root.after(1500, gameplay_stage)
+
+            else:
+                canvas.itemconfig(feedback, text="❌ SYNTAX ERROR: please try again.", fill=colors["error"])
+                hint_btn.config(state="normal", bg=colors["hint_bg_active"], fg=colors["hint_color"])
+
+        code_entry.bind("<Return>", lambda event: verify_ans())
+        
+        submit_btn = tk.Button(root, text="Submit", font=("Courier New", 13, "bold"), bg=colors["submit_button_bg"], fg=colors["white_purple"], command=verify_ans)
+        canvas.create_window(width // 2 + 150, 600, window=submit_btn, width=140, height=45, tags="gameplay_ui")
+
+        abort_btn = tk.Button(root, text="Back", font=("Courier New", 13, "bold"), bg=colors["danger_bg"], fg=colors["white_purple"], command=lambda: levels_menu(current_topic))
+        canvas.create_window(width // 2 - 150, 600, window=abort_btn, width=140, height=45, tags="gameplay_ui")
+
+        hint_btn = tk.Button(root, text="Hint 💡", font=("Courier New", 13, "bold"), bg=colors["dark_surface"], fg=colors["muted"], state="disabled", command=reveal_hint)
+        canvas.create_window(1200, 90, window=hint_btn, width=150, height=40, tags="gameplay_ui")
+    type_text(game_title, title_part, on_complete=show_next_bubble)
+
+
+
+def level_completed():
+    """ update progression and display congrats screen."""
+    global progress, current_level, current_topic
+    lvl_unlocked = progress.get(current_topic, 1)
+   
+    if current_level == lvl_unlocked:
+        progress[current_topic] = lvl_unlocked + 1
+        save_progress()
+        
+    next_level = current_level + 1
+    has_lvl = next_level in scenarios.get(current_topic, {})
+
+    if has_lvl: #congrats screen
+        canvas.create_rectangle(width // 2 - 450, 180, width // 2 + 450, 520, fill=colors["panel_bg"], outline=colors["success"], width=2, tags="gameplay_ui")
+        canvas.create_text(width // 2, 280, text="🎉 LEVEL COMPLETED! 🎉", font=("Courier New", 28, "bold"), fill=colors["success"], tags="gameplay_ui")
+        canvas.create_text(width // 2, 360, text=f"Excellent work, {player_name}.\nYou have successfully cleared Level {current_level} for this protocol.", 
+                       font=("Courier New", 16), fill=colors["white_purple"], justify="center", tags="gameplay_ui")
+    else: #completed 
+        canvas.create_rectangle(width // 2 - 450, 180, width // 2 + 450, 520, fill=colors["panel_bg"], outline=colors["success"], width=2, tags="gameplay_ui")
+        canvas.create_text(width // 2, 280, text="🎉 CONGRATULATIONS! 🎉", font=("Courier New", 28, "bold"), fill=colors["success"], tags="gameplay_ui")
+        canvas.create_text(width // 2, 360, text=f"Excellent work, {player_name}.\nYou have successfully cleared all the levels. \nNew levels coming soon...", 
+                       font=("Courier New", 16), fill=colors["white_purple"], justify="center", tags="gameplay_ui")
+
+    continue_btn = tk.Button(root, text="Return to Levels", font=("Courier New", 13, "bold"), bg=colors["dark_surface"], fg=colors["white_purple"], command=lambda: levels_menu(current_topic))
+    canvas.create_window((width // 2) - 150, 450, window=continue_btn, width=200, height=50, tags="gameplay_ui")
+    proceed_btn = tk.Button(root, text="Proceed", font=("Courier New", 13, "bold"), bg=colors["dark_surface"], fg=colors["white_purple"], command=lambda: start_level(next_level))
+    canvas.create_window((width // 2) + 150, 450, window=proceed_btn, width=200, height=50, tags="gameplay_ui")
+
+homescreen() 
+main_menu()
+root.mainloop()
+ 
+
+
+
+
